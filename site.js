@@ -85,16 +85,6 @@ if (heroNext) {
   const position = showcase.querySelector('[data-hero-position]');
   const controls = showcase.querySelector('.hero-controls');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const pause = showcase.querySelector('[data-hero-pause]');
-  let paused = false;
-  pause.hidden = motion.matches;
-  pause.addEventListener('click', () => {
-    paused = !paused;
-    pause.textContent = paused ? '▶' : 'Ⅱ';
-    pause.setAttribute('aria-label', paused ? 'Возобновить показ' : 'Остановить показ');
-    schedule();
-  });
-  motion.addEventListener('change', () => { pause.hidden = motion.matches; });
   let active = 0;
   let timer;
   function move(step) {
@@ -105,7 +95,7 @@ if (heroNext) {
   }
   function schedule() {
     clearTimeout(timer);
-    if (paused || motion.matches || document.hidden || showcase.matches(':hover') || showcase.querySelector('a:focus')) return;
+    if (motion.matches || document.hidden || showcase.matches(':hover') || showcase.matches(':focus-within')) return;
     timer = setTimeout(() => {
       position.setAttribute('aria-live', 'off');
       move(1);
@@ -468,11 +458,3 @@ for (const link of document.querySelectorAll('a[href]')) {
   link.href = target.href;
 }
 try { sessionStorage.removeItem('uraltech-attribution'); } catch {}
-const mapButton = document.querySelector('[data-map-src]');
-mapButton?.addEventListener('click', () => {
-  const frame = document.createElement('iframe');
-  frame.title = 'Яндекс Карта — офис Уралтех';
-  frame.referrerPolicy = 'no-referrer';
-  frame.src = mapButton.dataset.mapSrc;
-  mapButton.closest('.map-panel').replaceChildren(frame);
-});
