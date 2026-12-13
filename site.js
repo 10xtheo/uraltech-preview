@@ -244,7 +244,14 @@ if (form) {
     return element;
   }
 
+  function updateTotal() {
+    const chosen = items.filter(item => item.product);
+    form.querySelector('.cart-total').textContent = chosen.length
+      ? 'Позиций: ' + chosen.length + ' · Всего: ' + chosen.reduce((sum,item) => sum + item.quantity,0) + ' шт.'
+      : 'Выберите товары из каталога или добавьте позицию вручную.';
+  }
   function renderRows(focusIndex = -1) {
+    updateTotal();
     rows.replaceChildren();
     add.disabled = items.length >= maxItems;
     items.forEach((item, index) => {
@@ -266,7 +273,47 @@ if (form) {
       remove.className = 'quote-remove';
       remove.setAttribute('aria-label', 'Убрать позицию ' + (index + 1));
       remove.textContent = '×';
-      row.append(labeled(item.sale ? 'Модель · остаток' : 'Модель', model), labeled('Исполнение', variant), labeled('Кол-во', quantity), remove);
+      const picture = document.createElement('img');
+      picture.className = 'cart-photo';
+      picture.alt = '';
+      function updatePhoto() {
+        const product = catalog.find(p => p.id === item.product);
+        const choice = product?.variants.find(v => v.id === item.variant);
+        picture.src = new URL(choice?.image || product?.image || 'assets/equipment-placeholder.svg', import.meta.url);
+      }
+      updatePhoto();
+      const stepper = document.createElement('div');
+      stepper.className = 'cart-stepper';
+      quantity.setAttribute('aria-label','Количество, шт.');
+      for (const step of [-1,1]) {
+        const change = document.createElement('button');
+        change.type = 'button';
+        change.textContent = step < 0 ? '−' : '+';
+        change.setAttribute('aria-label',step < 0 ? 'Уменьшить количество' : 'Увеличить количество');
+        change.onclick = () => {
+          quantity.value = Math.max(1,Math.min(100000,Number(quantity.value)+step));
+          quantity.dispatchEvent(new Event('input',{bubbles:true}));
+        };
+        if (step === 1) stepper.append(quantity);
+        stepper.append(change);
+      }
+      const modelField = labeled('Модель', model);
+      const productName = document.createElement('div');
+      productName.className = 'cart-name';
+      const selectedModel = catalog.find(p => p.id === item.product);
+      if (selectedModel) {
+        const name = document.createElement('strong');
+        name.textContent = selectedModel.title + (item.sale ? ' · остаток' : '');
+        const change = document.createElement('button');
+        change.type = 'button';
+        change.textContent = 'Заменить';
+        change.onclick = () => { productName.replaceWith(modelField); model.focus(); };
+        productName.append(name,change);
+      }
+      row.append(picture,selectedModel ? productName : modelField);
+      if (choices.length) row.append(labeled('Исполнение', variant));
+      else productName.classList.add('single-model');
+      row.append(stepper, remove);
       if (item.sale) {
         const offer = catalog.find(product => product.id === item.product)?.offer;
         if (offer) {
@@ -286,11 +333,13 @@ if (form) {
       });
       variant.addEventListener('change', () => {
         item.variant = variant.value;
+        updatePhoto();
         saveQuote(items);
       });
       quantity.addEventListener('input', () => {
         item.quantity = quantity.validity.valid ? Number(quantity.value) : 0;
         if (item.quantity) saveQuote(items);
+        updateTotal();
       });
       remove.addEventListener('click', () => {
         items.splice(index, 1);
@@ -298,7 +347,7 @@ if (form) {
         renderRows(Math.min(index, items.length - 1));
         if (!items.length) add.focus();
       });
-      if (index === focusIndex) model.focus();
+      if (index === focusIndex) (productName.querySelector('button') || model).focus();
     });
   }
 
