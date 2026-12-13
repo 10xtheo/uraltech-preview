@@ -1778,5 +1778,13 @@ h1, h2, h3, .product-top, .product-caption, .filters a, .item-body p {
 .sale-link { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-top:28px; padding-block:20px; border-block:1px solid var(--line); }
 .sale-link strong { font-size:clamp(19px,2vw,28px); letter-spacing:-.03em; }
 .expiry-note { margin:16px 0; font-weight:600; }
+.quote-offer {
+  grid-column: 1 / -1;
+  color: var(--quiet);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  padding-bottom: 6px;
+}
 
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}

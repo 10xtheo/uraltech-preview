@@ -267,6 +267,15 @@ if (form) {
       remove.setAttribute('aria-label', 'Убрать позицию ' + (index + 1));
       remove.textContent = '×';
       row.append(labeled(item.sale ? 'Модель · остаток' : 'Модель', model), labeled('Исполнение', variant), labeled('Кол-во', quantity), remove);
+      if (item.sale) {
+        const offer = catalog.find(product => product.id === item.product)?.offer;
+        if (offer) {
+          const note = document.createElement('div');
+          note.className = 'quote-offer';
+          note.textContent = offer.text;
+          row.append(note);
+        }
+      }
       rows.append(row);
       model.addEventListener('change', () => {
         item.product = model.value;
@@ -302,7 +311,7 @@ if (form) {
     const available = new Map(catalog.map((item) => [item.id, item]));
     const before = items.length;
     items = items.filter((item) => available.has(item.product));
-    if (before !== items.length) {
+    if (before !== items.length || (query.has('product') && !available.has(query.get('product')))) {
       status.hidden = false;
       status.textContent = 'Некоторые сохранённые модели больше недоступны в каталоге.';
     }
@@ -319,7 +328,11 @@ if (form) {
         status.hidden = false;
         status.textContent = 'Предложение снято с распродажи. Вы можете уточнить остаток у менеджера.';
       }
-      if (!available.get(item.product).variants.some((variant) => variant.id === item.variant)) item.variant = '';
+      if (item.variant && !available.get(item.product).variants.some(variant => variant.id === item.variant)) {
+        item.variant = '';
+        status.hidden = false;
+        status.textContent = 'Одно из исполнений больше недоступно. Проверьте подборку перед отправкой.';
+      }
     }
     if (saveQuote(items) && incoming) {
       const cleanUrl = new URL(location.href);
@@ -371,7 +384,7 @@ if (form) {
       const lines = items.map(item => {
         const product = catalog.find(p => p.id === item.product);
         const variant = product.variants.find(v => v.id === item.variant);
-        return [product.title, variant?.name, item.sale ? 'уточнить складской остаток' : ''].filter(Boolean).join(', ') + ' — ' + item.quantity + ' шт.';
+        return [product.title, variant?.name, item.sale ? 'уточнить складской остаток · ' + product.offer.text : ''].filter(Boolean).join(', ') + ' — ' + item.quantity + ' шт.';
       });
       const output = form.querySelector('#list-output');
       output.hidden = false;
@@ -399,7 +412,10 @@ if (form) {
       return;
     }
     const fields = new URLSearchParams(new FormData(form));
-    fields.set('items', JSON.stringify(editor.hidden ? [] : items));
+    const selection = editor.hidden ? [] : items.map(({product, variant, quantity, sale}) => ({
+      product, variant, quantity, ...(sale ? {sale:true, offerVersion:catalog.find(p => p.id === product)?.offer?.version} : {})
+    }));
+    fields.set('items', JSON.stringify(selection));
     try {
       if (form.elements.attributionConsent.checked) {
         for (const key of params) if (query.get(key)) fields.set(key, query.get(key).slice(0,300));
@@ -420,6 +436,17 @@ if (form) {
       if (response.status === 429) throw new Error('Слишком много попыток. Подождите минуту и повторите отправку.');
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Сервис временно недоступен. Повторите отправку позже или позвоните нам.');
       const result = await response.json();
+      if (response.status === 409) {
+        const latest = await fetch(new URL('./catalog-variants.json', import.meta.url), {cache:'no-store'});
+        if (!latest.ok) throw new Error('Обновите страницу для проверки цен.');
+        const updated = await latest.json();
+        if (items.some(item => !updated.some(p => p.id === item.product))) {
+          throw new Error('В подборке есть снятые с продажи модели. Обновите страницу для проверки каталога.');
+        }
+        catalog = updated;
+        renderRows();
+        previousFields = '';
+      }
       if (!response.ok) throw new Error(result.error || 'Не удалось отправить заявку.');
       status.textContent = 'Заявка принята. Номер обращения — ' + result.id + '.';
       form.reset();
