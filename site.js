@@ -4,12 +4,28 @@ if (!('CSSViewTransitionRule' in globalThis)) {
   document.documentElement.classList.add('page-motion-fallback');
 }
 
+const menu = document.querySelector('.mobile-nav');
+if (menu) {
+  document.addEventListener('click', event => {
+    if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  document.addEventListener('focusin', event => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+}
+
 const search = document.querySelector('#catalog-search');
 if (search) {
   const sort = document.querySelector('#catalog-sort');
   const grid = document.querySelector('.product-grid');
   const empty = document.querySelector('#catalog-empty');
-  const normalize = (value) => value.toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\d]+/gu, ' ').trim();
+  const normalize = (value) => value.toLowerCase().replaceAll('ё', 'е').replace(/(\p{L})(?=\d)|(\d)(?=\p{L})/gu, '$1$2 ').replace(/[^\p{L}\d]+/gu, ' ').trim();
   const compareNames = new Intl.Collator('ru', { numeric: true }).compare;
   const entries = [...grid.querySelectorAll('[data-catalog-item]')].map((card, index) => ({
     card, index, name: card.dataset.name, text: normalize(card.dataset.search),
@@ -23,14 +39,40 @@ if (search) {
     return direction * (a.price - b.price) || compareNames(a.name, b.name);
   }
   function updateCatalog() {
-    const terms = normalize(search.value).split(' ');
+    const query = normalize(search.value);
+    const compact = query.replaceAll(' ', '');
+    const terms = query.split(' ');
     const ordered = [...entries].sort(compare);
-    for (const { card, text } of ordered) {
-      card.hidden = !terms.every((term) => text.includes(term));
+    for (const { card, text, name } of ordered) {
+      const byModel = normalize(name).replaceAll(' ', '').includes(compact);
+      const byDetails = terms.every(term => {
+        if (term.length > 2 && !/^\d+$/.test(term)) return text.includes(term);
+        return (' ' + text + ' ').includes(' ' + term + ' ');
+      });
+      card.hidden = !byModel && !byDetails;
       grid.append(card);
     }
-    empty.hidden = ordered.some(({ card }) => !card.hidden);
+    const total = ordered.filter(({ card }) => !card.hidden).length;
+    empty.hidden = total > 0;
+    document.querySelector('#catalog-count').textContent = search.value.trim() ? 'Найдено: ' + total + ' из ' + entries.length : '';
+    const url = new URL(location.href);
+    if (search.value.trim()) url.searchParams.set('q', search.value.slice(0, 160));
+    else url.searchParams.delete('q');
+    if (sort.value !== 'default') url.searchParams.set('sort', sort.value);
+    else url.searchParams.delete('sort');
+    if (url.href !== location.href) {
+      try { history.replaceState(history.state, '', url); } catch {}
+    }
   }
+  const order = new URLSearchParams(location.search).get('sort');
+  if ([...sort.options].some(option => option.value === order)) sort.value = order;
+  document.querySelector('#catalog-reset').addEventListener('click', () => {
+    search.value = '';
+    sort.value = 'default';
+    updateCatalog();
+    search.focus();
+  });
+  search.value = new URLSearchParams(location.search).get('q')?.slice(0, 160) ?? '';
   search.addEventListener('input', updateCatalog);
   sort.addEventListener('change', updateCatalog);
   updateCatalog();
@@ -43,6 +85,16 @@ if (heroNext) {
   const position = showcase.querySelector('[data-hero-position]');
   const controls = showcase.querySelector('.hero-controls');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pause = showcase.querySelector('[data-hero-pause]');
+  let paused = false;
+  pause.hidden = motion.matches;
+  pause.addEventListener('click', () => {
+    paused = !paused;
+    pause.textContent = paused ? '▶' : 'Ⅱ';
+    pause.setAttribute('aria-label', paused ? 'Возобновить показ' : 'Остановить показ');
+    schedule();
+  });
+  motion.addEventListener('change', () => { pause.hidden = motion.matches; });
   let active = 0;
   let timer;
   function move(step) {
@@ -53,7 +105,7 @@ if (heroNext) {
   }
   function schedule() {
     clearTimeout(timer);
-    if (motion.matches || document.hidden || showcase.matches(':hover, :focus-within')) return;
+    if (paused || motion.matches || document.hidden || showcase.matches(':hover') || showcase.querySelector('a:focus')) return;
     timer = setTimeout(() => {
       position.setAttribute('aria-live', 'off');
       move(1);
@@ -85,7 +137,7 @@ if (variantSelect) {
   const image = document.querySelector('#detail-image');
   const quote = document.querySelector('#detail-quote');
   const caption = document.querySelector('.detail-figure figcaption');
-  const original = { price: price.textContent, image: image.getAttribute('src'), srcset: image.srcset, quote: quote.getAttribute('href') };
+  const original = { price: price.textContent, image: image.getAttribute('src'), srcset: image.srcset };
   variantSelect.addEventListener('change', () => {
     const option = variantSelect.selectedOptions[0];
     price.textContent = option.dataset.price ?? original.price;
@@ -94,7 +146,10 @@ if (variantSelect) {
     image.src = nextImage ?? original.image;
     image.srcset = nextImage ? (nextLarge ? nextImage + ' 480w, ' + nextLarge + ' 960w' : '') : original.srcset;
     caption.hidden = !(nextImage ? nextLarge : original.srcset);
-    quote.href = variantSelect.value === '' ? original.quote : original.quote + '&variant=' + variantSelect.value;
+    const destination = new URL(quote.href);
+    if (variantSelect.value) destination.searchParams.set('variant', variantSelect.value);
+    else destination.searchParams.delete('variant');
+    quote.href = destination.href;
   });
 }
 
@@ -127,16 +182,18 @@ function saveQuote(items) {
   return persisted;
 }
 
-function addToQuote(items, product, variant = '') {
-  if (items.some((item) => item.product === product && item.variant === variant)) return true;
+function addToQuote(items, product, variant = '', sale = false) {
+  if (items.some((item) => item.product === product && item.variant === variant && Boolean(item.sale) === sale)) return true;
   if (items.length >= maxItems) return false;
-  items.push({ product, variant, quantity: 1 });
+  items.push({ product, variant, quantity: 1, sale });
   return true;
 }
 
 updateCounts(readQuote());
+window.addEventListener('pageshow', () => updateCounts(readQuote()));
 window.addEventListener('storage', (event) => {
   if (event.key === quoteKey) updateCounts(readQuote());
+window.addEventListener('pageshow', () => updateCounts(readQuote()));
 });
 
 function selectedVariant(link) {
@@ -147,21 +204,32 @@ for (const link of document.querySelectorAll('[data-quote-add]')) {
   const label = link.firstChild;
   const initialLabel = label.textContent;
   function repaint(items = readQuote()) {
-    const added = items.some((item) => item.product === link.dataset.quoteAdd && item.variant === selectedVariant(link));
+    const added = items.some((item) => item.product === link.dataset.quoteAdd && item.variant === selectedVariant(link) && Boolean(item.sale) === link.hasAttribute('data-sale'));
     link.classList.toggle('is-added', added);
     label.textContent = added ? 'В подборке ✓' : initialLabel;
   }
   repaint();
+  window.addEventListener('pageshow', () => repaint());
+  window.addEventListener('storage', event => {
+    if (event.key === quoteKey) repaint();
+  });
   if (link.hasAttribute('data-quote-detail')) variantSelect?.addEventListener('change', () => repaint());
   link.addEventListener('click', (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (link.classList.contains('is-added')) {
+      const target = new URL(link.href);
+      for (const key of ['product', 'variant', 'sale']) target.searchParams.delete(key);
+      event.preventDefault();
+      location.assign(target);
+      return;
+    }
     event.preventDefault();
     const items = readQuote();
-    if (addToQuote(items, link.dataset.quoteAdd, selectedVariant(link))) {
+    if (addToQuote(items, link.dataset.quoteAdd, selectedVariant(link), link.hasAttribute('data-sale'))) {
       if (!saveQuote(items)) return location.assign(link.href);
       repaint(items);
     } else {
-      location.assign(new URL('./request/', import.meta.url));
+      location.assign(link.href);
     }
   });
 }
@@ -178,8 +246,7 @@ if (form) {
   let items = readQuote();
   let requestKey = '';
   let previousFields = '';
-  const params = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid'];
-  const attributionKey = 'uraltech-attribution';
+  const params = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid', 'gclid'];
 
   function labeled(label, input) {
     const element = document.createElement('label');
@@ -209,10 +276,11 @@ if (form) {
       remove.className = 'quote-remove';
       remove.setAttribute('aria-label', 'Убрать позицию ' + (index + 1));
       remove.textContent = '×';
-      row.append(labeled('Модель', model), labeled('Исполнение', variant), labeled('Кол-во', quantity), remove);
+      row.append(labeled(item.sale ? 'Модель · остаток' : 'Модель', model), labeled('Исполнение', variant), labeled('Кол-во', quantity), remove);
       rows.append(row);
       model.addEventListener('change', () => {
         item.product = model.value;
+        item.sale = false;
         item.variant = '';
         saveQuote(items);
         renderRows(index);
@@ -251,15 +319,23 @@ if (form) {
     const incoming = available.get(query.get('product'));
     if (incoming) {
       const variant = incoming.variants.some((item) => item.id === query.get('variant')) ? query.get('variant') : '';
-      addToQuote(items, incoming.id, variant);
+      if (!addToQuote(items, incoming.id, variant, query.get('sale') === '1')) {
+        status.hidden = false;
+        status.textContent = 'В подборке уже 30 позиций. Удалите лишнюю и добавьте нужную модель.';
+      }
     }
     for (const item of items) {
+      if (item.sale && !available.get(item.product).sale) {
+        status.hidden = false;
+        status.textContent = 'Предложение снято с распродажи. Вы можете уточнить остаток у менеджера.';
+      }
       if (!available.get(item.product).variants.some((variant) => variant.id === item.variant)) item.variant = '';
     }
     if (saveQuote(items) && incoming) {
       const cleanUrl = new URL(location.href);
       cleanUrl.searchParams.delete('product');
       cleanUrl.searchParams.delete('variant');
+      cleanUrl.searchParams.delete('sale');
       history.replaceState(null, '', cleanUrl);
     }
     renderRows();
@@ -268,10 +344,24 @@ if (form) {
   }).catch(() => {
     status.hidden = false;
     status.classList.add('error');
+    if (form.hasAttribute('data-email-only')) {
+      status.textContent = 'Не удалось загрузить список. Позвоните или напишите в отдел продаж.';
+      return;
+    }
     status.textContent = 'Не удалось загрузить подборку. Обновите страницу или укажите оборудование в комментарии.';
     submit.disabled = false;
   });
 
+  if (form.hasAttribute('data-email-only')) {
+    const resetOutput = () => {
+      form.querySelector('#list-output').hidden = true;
+      status.hidden = true;
+    };
+    editor.addEventListener('input', resetOutput);
+    editor.addEventListener('click', event => {
+      if (event.target.closest('button')) resetOutput();
+    });
+  }
   add.addEventListener('click', () => {
     if (items.length >= maxItems) return;
     items.push({ product: '', variant: '', quantity: 1 });
@@ -281,6 +371,31 @@ if (form) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submit.disabled) return;
+    if (form.hasAttribute('data-email-only')) {
+      status.hidden = false;
+      if (!items.length) {
+        status.textContent = 'Добавьте хотя бы одну позицию.';
+        add.focus();
+        return;
+      }
+      const lines = items.map(item => {
+        const product = catalog.find(p => p.id === item.product);
+        const variant = product.variants.find(v => v.id === item.variant);
+        return [product.title, variant?.name, item.sale ? 'уточнить складской остаток' : ''].filter(Boolean).join(', ') + ' — ' + item.quantity + ' шт.';
+      });
+      const output = form.querySelector('#list-output');
+      output.hidden = false;
+      const field = output.querySelector('textarea');
+      field.value = ['Здравствуйте! Прошу сообщить цены, наличие и сроки поставки.', ...lines].join('\n');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        status.textContent = 'Список скопирован. Вставьте его в письмо и отправьте в отдел продаж.';
+      } catch {
+        field.select();
+        status.textContent = 'Скопируйте выделенный текст и вставьте в письмо.';
+      }
+      return;
+    }
     if (form.hasAttribute('data-demo')) {
       status.hidden = false;
       status.classList.remove('error');
@@ -296,8 +411,9 @@ if (form) {
     const fields = new URLSearchParams(new FormData(form));
     fields.set('items', JSON.stringify(editor.hidden ? [] : items));
     try {
-      const recorded = JSON.parse(sessionStorage.getItem(attributionKey) ?? '{}');
-      for (const key of params) if (recorded[key]) fields.set(key, recorded[key]);
+      if (form.elements.attributionConsent.checked) {
+        for (const key of params) if (query.get(key)) fields.set(key, query.get(key).slice(0,300));
+      }
     } catch {}
     const payload = fields.toString();
     if (previousFields !== payload) requestKey = globalThis.crypto?.randomUUID?.() ?? '';
@@ -311,8 +427,10 @@ if (form) {
     let accepted = false;
     try {
       const response = await fetch(form.action, { method: 'POST', body: fields, headers: { Accept: 'application/json' } });
+      if (response.status === 429) throw new Error('Слишком много попыток. Подождите минуту и повторите отправку.');
+      if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Сервис временно недоступен. Повторите отправку позже или позвоните нам.');
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) throw new Error(result.error || 'Не удалось отправить заявку.');
       status.textContent = 'Заявка принята. Номер обращения — ' + result.id + '.';
       form.reset();
       items = [];
@@ -331,10 +449,30 @@ if (form) {
   });
 }
 
-try {
-  const query = new URLSearchParams(location.search);
-  const names = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid'];
-  const tags = Object.fromEntries(names.filter((name) => query.get(name)).map((name) => [name, query.get(name).slice(0, 300)]));
-  if (Object.keys(tags).length) sessionStorage.setItem('uraltech-attribution', JSON.stringify(tags));
-} catch {}
 
+// Public conversion hooks: no contacts or other form values are included.
+for (const link of document.querySelectorAll('a[href^="tel:"], a[href^="mailto:"], .doc-list a')) {
+  link.addEventListener('click', () => document.dispatchEvent(new CustomEvent('uraltech:contact-click', {
+    detail: { type: link.getAttribute('href').startsWith('tel:') ? 'phone' : link.getAttribute('href').startsWith('mailto:') ? 'email' : 'document' },
+  })));
+}
+// Carry campaign labels in internal navigation, without writing browser storage.
+// Labels enter the saved lead only after the separate optional choice in the form.
+const campaign = new URLSearchParams(location.search);
+for (const link of document.querySelectorAll('a[href]')) {
+  const target = new URL(link.href, location.href);
+  if (target.origin !== location.origin || !target.pathname.endsWith('/') || target.hash) continue;
+  for (const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','yclid','gclid']) {
+    if (campaign.get(key) && !target.searchParams.has(key)) target.searchParams.set(key,campaign.get(key).slice(0,300));
+  }
+  link.href = target.href;
+}
+try { sessionStorage.removeItem('uraltech-attribution'); } catch {}
+const mapButton = document.querySelector('[data-map-src]');
+mapButton?.addEventListener('click', () => {
+  const frame = document.createElement('iframe');
+  frame.title = 'Яндекс Карта — офис Уралтех';
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = mapButton.dataset.mapSrc;
+  mapButton.closest('.map-panel').replaceChildren(frame);
+});
