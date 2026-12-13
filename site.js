@@ -157,7 +157,7 @@ function readQuote() {
 function updateCounts(items) {
   for (const count of document.querySelectorAll('[data-quote-count]')) {
     count.textContent = items.length;
-    count.setAttribute('aria-label', 'Позиций в подборке: ' + items.length);
+    count.setAttribute('aria-label', 'Позиций в корзине: ' + items.length);
     count.hidden = items.length === 0;
   }
 }
@@ -196,7 +196,7 @@ for (const link of document.querySelectorAll('[data-quote-add]')) {
   function repaint(items = readQuote()) {
     const added = items.some((item) => item.product === link.dataset.quoteAdd && item.variant === selectedVariant(link) && Boolean(item.sale) === link.hasAttribute('data-sale'));
     link.classList.toggle('is-added', added);
-    label.textContent = added ? 'В подборке ✓' : initialLabel;
+    label.textContent = added ? 'В корзине ✓' : initialLabel;
   }
   repaint();
   window.addEventListener('pageshow', () => repaint());
@@ -244,14 +244,68 @@ if (form) {
     return element;
   }
 
+  const contact = form.querySelector('.cart-contact');
+  const next = form.querySelector('#next-step');
+  const back = form.querySelector('#back-step');
+  const money = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0});
+  function unit(item) {
+    const p = catalog.find(p=>p.id === item.product);
+    if (!p) return null;
+    if (item.sale) return p.sale ? p.salePrice ?? null : null;
+    if (item.variant) return p.variants.find(v=>v.id===item.variant)?.retail ?? null;
+    const prices = new Set(p.variants.map(v=>v.retail));
+    return prices.size === 1 ? [...prices][0] ?? null : null;
+  }
+  function step(checkout) {
+    contact.hidden = !checkout;
+    contact.disabled = !checkout;
+    next.hidden = checkout;
+    back.hidden = !checkout;
+  }
+  next.onclick = () => {
+    if (!form.reportValidity()) return;
+    if (form.hasAttribute('data-email-only') && !items.length) {add.focus();return;}
+    step(true);
+    contact.scrollIntoView({block:'nearest'});
+    (form.elements.name || submit).focus({preventScroll:true});
+  };
+  back.onclick = () => {
+    step(false);
+    editor.scrollIntoView({block:'center'});
+    next.focus({preventScroll:true});
+  };
   function updateTotal() {
-    const chosen = items.filter(item => item.product);
-    form.querySelector('.cart-total').textContent = chosen.length
-      ? 'Позиций: ' + chosen.length + ' · Всего: ' + chosen.reduce((sum,item) => sum + item.quantity,0) + ' шт.'
-      : 'Выберите товары из каталога или добавьте позицию вручную.';
+    const selected = items.filter(item=>item.product);
+    form.querySelector('.cart-empty').hidden = items.length>0;
+    const total = form.querySelector('.cart-total');
+    total.replaceChildren();
+    function line(label, value) {
+      const row = document.createElement('div');
+      const amount = document.createElement('b');
+      amount.textContent = value;
+      row.append(label,amount);
+      total.append(row);
+    }
+    const units = selected.reduce((n,item)=>n+item.quantity,0);
+    line('Позиций',selected.length);
+    line('Количество',units+' шт.');
+    const unknown = selected.filter(item=>unit(item)==null).length;
+    if (unknown) line('Цена по запросу',unknown+' поз.');
+    const sum = selected.reduce((n,item)=>n+Math.round((unit(item) ?? 0)*100)*item.quantity,0);
+    line(unknown && unknown<selected.length ? 'По известным ценам' : 'Предварительно',
+      unknown && unknown===selected.length ? 'По запросу' : money.format(sum/100));
+    [...rows.children].forEach((row,i)=>{
+      const item=items[i], price=unit(item);
+      const cost=row.querySelector('.cart-cost');
+      cost.textContent=price==null ? 'По запросу' : money.format(Math.round(price*100)*item.quantity/100);
+      if (price!=null && item.quantity>1) {
+        const each=document.createElement('small');
+        each.textContent=money.format(price)+' за шт.';
+        cost.append(each);
+      }
+    });
   }
   function renderRows(focusIndex = -1) {
-    updateTotal();
     rows.replaceChildren();
     add.disabled = items.length >= maxItems;
     items.forEach((item, index) => {
@@ -313,13 +367,15 @@ if (form) {
       row.append(picture,selectedModel ? productName : modelField);
       if (choices.length) row.append(labeled('Исполнение', variant));
       else productName.classList.add('single-model');
-      row.append(stepper, remove);
+      const cost=document.createElement('div');
+      cost.className='cart-cost';
+      row.append(stepper,cost,remove);
       if (item.sale) {
         const offer = catalog.find(product => product.id === item.product)?.offer;
         if (offer) {
           const note = document.createElement('div');
           note.className = 'quote-offer';
-          note.textContent = offer.text;
+          note.textContent = offer.text.split(' · ').slice(1).join(' · ') || offer.text;
           row.append(note);
         }
       }
@@ -334,6 +390,7 @@ if (form) {
       variant.addEventListener('change', () => {
         item.variant = variant.value;
         updatePhoto();
+        updateTotal();
         saveQuote(items);
       });
       quantity.addEventListener('input', () => {
@@ -349,10 +406,11 @@ if (form) {
       });
       if (index === focusIndex) (productName.querySelector('button') || model).focus();
     });
+    updateTotal();
   }
 
   submit.disabled = true;
-  fetch(new URL('./catalog-variants.json', import.meta.url)).then((response) => {
+  fetch(new URL('./catalog-variants.json?v=131', import.meta.url)).then((response) => {
     if (!response.ok) throw new Error();
     return response.json();
   }).then((data) => {
@@ -380,7 +438,7 @@ if (form) {
       if (item.variant && !available.get(item.product).variants.some(variant => variant.id === item.variant)) {
         item.variant = '';
         status.hidden = false;
-        status.textContent = 'Одно из исполнений больше недоступно. Проверьте подборку перед отправкой.';
+        status.textContent = 'Одно из исполнений больше недоступно. Проверьте корзину перед отправкой.';
       }
     }
     if (saveQuote(items) && incoming) {
@@ -392,6 +450,7 @@ if (form) {
     }
     renderRows();
     editor.hidden = false;
+    step(false);
     submit.disabled = false;
   }).catch(() => {
     status.hidden = false;
@@ -400,7 +459,7 @@ if (form) {
       status.textContent = 'Не удалось загрузить список. Позвоните или напишите в отдел продаж.';
       return;
     }
-    status.textContent = 'Не удалось загрузить подборку. Обновите страницу или укажите оборудование в комментарии.';
+    status.textContent = 'Не удалось загрузить корзину. Обновите страницу или укажите оборудование в комментарии.';
     submit.disabled = false;
   });
 
@@ -422,6 +481,7 @@ if (form) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (contact.hidden) { next.click(); return; }
     if (submit.disabled) return;
     if (form.hasAttribute('data-email-only')) {
       status.hidden = false;
@@ -486,7 +546,7 @@ if (form) {
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Сервис временно недоступен. Повторите отправку позже или позвоните нам.');
       const result = await response.json();
       if (response.status === 409) {
-        const latest = await fetch(new URL('./catalog-variants.json', import.meta.url), {cache:'no-store'});
+        const latest = await fetch(new URL('./catalog-variants.json?v=131', import.meta.url), {cache:'no-store'});
         if (!latest.ok) throw new Error('Обновите страницу для проверки цен.');
         const updated = await latest.json();
         if (items.some(item => !updated.some(p => p.id === item.product))) {
