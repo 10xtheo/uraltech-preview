@@ -1918,4 +1918,18 @@ h1, h2, h3, .product-top, .product-caption, .filters a, .item-body p {
   .cart-form {gap:16px}
 }
 
+.story-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px clamp(10px,2vw,20px);margin:24px 0 42px}
+.story-gallery figure {margin:0;min-width:0}
+.story-gallery figure:only-child {grid-column:1/-1}
+.story-gallery a {display:block;position:relative;background:var(--studio);border-radius:var(--radius);overflow:hidden;cursor:zoom-in}
+.story-gallery img {display:block;width:100%;height:auto;aspect-ratio:5/4;object-fit:contain;box-sizing:border-box;padding:8%}
+.story-gallery figure:only-child img {aspect-ratio:2/1;padding:4%}
+.story-gallery figcaption {margin-top:12px;font-size:clamp(14px,1.3vw,16px);line-height:1.5;color:var(--quiet);text-wrap:pretty}
+.reading,.story-head,.story-copy {overflow-wrap:anywhere}
+.reading nav {max-height:calc(100dvh - 144px);overflow:auto}
+@media(max-width:900px){.reading nav{max-height:none}}
+
+.hero-heading {white-space:pre-line;overflow-wrap:anywhere}
+.contact-stack,.hero-copy {overflow-wrap:anywhere}
+
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
