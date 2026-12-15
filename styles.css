@@ -1932,4 +1932,11 @@ h1, h2, h3, .product-top, .product-caption, .filters a, .item-body p {
 .hero-heading {white-space:pre-line;overflow-wrap:anywhere}
 .contact-stack,.hero-copy {overflow-wrap:anywhere}
 
+.cart-picture {display:block;grid-row:1/3;min-width:0;border-radius:10px}
+.cart-picture .cart-photo {display:block;width:100%;height:auto;box-sizing:border-box}
+.cart-product {text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.cart-product span {font-size:.8em;color:var(--quiet)}
+.cart-product:hover,.cart-product:focus-visible {text-decoration-color:var(--ink)}
+.cart-picture:hover,.cart-picture:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
