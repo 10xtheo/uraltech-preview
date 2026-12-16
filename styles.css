@@ -1841,7 +1841,7 @@ h1, h2, h3, .product-top, .product-caption, .filters a, .item-body p {
   .hero-showcase:has(.hero-controls:not([hidden])) .product-top {padding-right:134px}
 }
 @media(max-width:1000px){
-  .filters:has(+ .catalog-tools #category-picker:not([hidden])) {display:none}
+  .filters:has(+ .catalog-tools .category-control:not([hidden])) {display:none}
   .catalog-tools {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;gap:10px}
   .catalog-tools .search-field {width:100%;grid-column:1/-1;grid-row:1}
   #category-picker:not([hidden]) {display:block}
@@ -2020,5 +2020,22 @@ body:has(.image-viewer[open]) {overflow:hidden}
     box-sizing:border-box;height:46px;padding-block:0;line-height:normal;font-weight:600;
   }
 }
+
+.category-control {display:none}
+.quote-contacts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.quote-contacts label {min-width:0}
+@media (max-width:680px) {.quote-contacts {grid-template-columns:1fr}}
+@media (max-width:1000px) {
+  .category-control:not([hidden]) {display:block}
+  .category-control,.sort-field {position:relative;min-width:0}
+  .category-control:has(.select-value) select,.sort-field:has(.select-value) select {color:transparent}
+  .category-control select option,.sort-field select option {color:var(--ink);background:var(--surface)}
+  .select-value {
+    position:absolute;inset:0 32px 0 12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:var(--ink);font-size:16px;font-weight:600;line-height:46px;pointer-events:none;
+  }
+}
+@media (max-width:680px) {.catalog-tools .category-control {grid-column:1/-1;grid-row:2}}
+@media (min-width:1001px) {.sort-field .select-value {display:none}}
 
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
