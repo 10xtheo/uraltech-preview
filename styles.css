@@ -193,11 +193,7 @@ button {
   padding:10px 6px;
   margin-inline:-6px;
   border-radius:9px;
-  transition:background-color .18s ease;
-}
-
-.desktop-nav a:hover:where(html:not([data-touch]) *),.desktop-nav a[aria-current] {
-  background:color-mix(in srgb,var(--accent) 18%,transparent);
+  transition:color .15s ease;
 }
 
 .header-actions {
@@ -1996,5 +1992,31 @@ a.detail-media {cursor:zoom-in}
 body:has(.image-viewer[open]) {overflow:hidden}
 .map-placeholder {display:grid;justify-items:center;align-content:center;gap:8px;min-height:inherit;text-align:center;padding:24px;color:var(--ink);background:var(--soft)}
 .map-placeholder svg {color:var(--focus)}
+
+.desktop-nav a {position:relative}
+.desktop-nav a:hover:where(html:not([data-touch]) *), .desktop-nav a[aria-current] {color:var(--focus)}
+.desktop-nav a[aria-current]::after {
+  content:'';position:absolute;bottom:2px;inset-inline:calc(50% - 2px);height:4px;
+  border-radius:50%;background:currentColor;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .hero-copy > *, .hero-showcase {animation:hero-arrive .42s cubic-bezier(.22,.72,.24,1) both}
+  .hero-copy > h1 {animation-delay:30ms}
+  .hero-copy > p:not(.kicker) {animation-delay:55ms}
+  .hero-copy > .actions, .hero-showcase {animation-delay:75ms}
+}
+@keyframes hero-arrive {
+  from {opacity:.72;translate:0 6px}
+  to {opacity:1;translate:0 0}
+}
+.request-demo-note {
+  padding:10px 14px;border:1px solid var(--line);border-radius:12px;
+  background:var(--soft);color:var(--ink);font-size:14px;margin-bottom:16px;
+}
+
+@media (pointer:coarse) {
+  .storefront .hero-showcase a.hero-product:active {opacity:1}
+}
+.storefront .hero-showcase a.hero-product:active:where(html[data-touch] *) {opacity:1}
 
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
