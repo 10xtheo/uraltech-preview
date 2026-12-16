@@ -2027,7 +2027,7 @@ body:has(.image-viewer[open]) {overflow:hidden}
 @media (max-width:680px) {.quote-contacts {grid-template-columns:1fr}}
 .select-wrap {position:relative;display:block;min-width:0}
 .sort-field .select-wrap {flex:0 0 auto}
-.select-wrap > select {width:100%;color:transparent;-webkit-text-fill-color:transparent}
+.select-wrap > select,.select-wrap > #category-picker {width:100%;color:transparent;-webkit-text-fill-color:transparent}
 .select-wrap > select option {color:var(--ink);-webkit-text-fill-color:var(--ink);background:var(--surface)}
 .select-wrap > .select-value {
   position:absolute;inset:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
