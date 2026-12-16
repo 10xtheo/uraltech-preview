@@ -2038,4 +2038,9 @@ body:has(.image-viewer[open]) {overflow:hidden}
 @media (max-width:680px) {.catalog-tools .category-control {grid-column:1/-1;grid-row:2}}
 .select-value {display:none}
 
+.catalog-pagination:not([hidden]) {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-block:24px}
+.catalog-pagination label,.catalog-page-buttons {display:flex;align-items:center;gap:10px}
+.catalog-pagination select {padding:8px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--surface)}
+.item-description {line-height:1.45;min-height:4.35em;max-height:4.35em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
