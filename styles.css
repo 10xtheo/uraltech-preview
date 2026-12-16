@@ -1358,7 +1358,7 @@ tbody td:last-child a {
 .sort-field select {
   min-height: 42px;
   max-width: 100%;
-  padding: 6px 9px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 7px;
   color: var(--ink);
@@ -2025,18 +2025,21 @@ body:has(.image-viewer[open]) {overflow:hidden}
 .quote-contacts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .quote-contacts label {min-width:0}
 @media (max-width:680px) {.quote-contacts {grid-template-columns:1fr}}
+.select-wrap {position:relative;display:block;min-width:0}
+.sort-field .select-wrap {flex:0 0 auto}
+.select-wrap > select {width:100%;color:transparent;-webkit-text-fill-color:transparent}
+.select-wrap > select option {color:var(--ink);-webkit-text-fill-color:var(--ink);background:var(--surface)}
+.select-wrap > .select-value {
+  position:absolute;inset:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding-inline:12px 32px;color:var(--ink);font:inherit;line-height:46px;pointer-events:none;
+}
 @media (max-width:1000px) {
   .category-control:not([hidden]) {display:block}
   .category-control,.sort-field {position:relative;min-width:0}
-  .catalog-tools :is(#category-picker,#catalog-sort):has(+ .select-value) {color:transparent;-webkit-text-fill-color:transparent}
-  .category-control select option,.sort-field select option {-webkit-text-fill-color:var(--ink);color:var(--ink);background:var(--surface)}
-  .catalog-tools .select-value {
-    position:absolute;inset:0 32px 0 12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    color:var(--ink);font-size:16px;font-weight:600;line-height:46px;pointer-events:none;
-  }
+  .sort-field .select-wrap {flex:1 1 0%;min-width:0}
+  .catalog-tools .select-value {font-size:16px;font-weight:600}
 }
 @media (max-width:680px) {.catalog-tools .category-control {grid-column:1/-1;grid-row:2}}
-.select-value {display:none}
 
 .catalog-pagination:not([hidden]) {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-block:24px}
 .catalog-pagination label,.catalog-page-buttons {display:flex;align-items:center;gap:10px}
