@@ -1971,4 +1971,30 @@ h1, h2, h3, .product-top, .product-caption, .filters a, .item-body p {
   .mobile-tabs {background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 
+/* Form feedback */
+.field-feedback {display:block;color:var(--error);font-size:13px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;letter-spacing:normal}
+.quote-row > .field-feedback {grid-column:1/-1}
+.cart-contact > .field-feedback {margin-top:-10px}
+:is(.request-form,.admin-field,.admin-panel) :is(input,textarea,select)[aria-invalid="true"],
+.cart-stepper:has([aria-invalid="true"]) {border-color:var(--error);box-shadow:0 0 0 3px color-mix(in srgb,var(--error) 10%,transparent)}
+.request-form input[aria-invalid="true"]:focus {outline-color:var(--error)}
+input[aria-invalid="true"][type="checkbox"] {outline:2px solid var(--error);outline-offset:2px}
+.form-status:not([hidden]) {padding:14px 16px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.5}
+.form-status.error {background:color-mix(in srgb,var(--error) 9%,var(--surface))}
+#contact-hint {font-size:12px;line-height:1.5;color:var(--quiet);font-weight:500}
+.photo-zoom {position:absolute;z-index:1;right:12px;bottom:12px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+a.detail-media {cursor:zoom-in}
+.image-viewer {width:min(920px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.image-viewer::backdrop {background:#0d0e0add;backdrop-filter:blur(8px)}
+.image-viewer header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.image-viewer h2 {font-size:clamp(16px,3vw,23px)}
+.image-viewport {height:min(67dvh,620px);overflow:auto;overscroll-behavior:contain;border-radius:12px;background:var(--studio)}
+.image-viewport img {display:block;max-width:none;height:auto;margin-inline:auto;cursor:zoom-in}
+.image-viewport p {padding:20px}
+.image-toolbar {display:flex;justify-content:center;gap:8px;margin-top:12px}
+.image-toolbar .button {min-width:48px}
+body:has(.image-viewer[open]) {overflow:hidden}
+.map-placeholder {display:grid;justify-items:center;align-content:center;gap:8px;min-height:inherit;text-align:center;padding:24px;color:var(--ink);background:var(--soft)}
+.map-placeholder svg {color:var(--focus)}
+
 .demo-info{background:#ffcf32;color:#222;padding:7px 16px;text-align:center;font-size:13px;font-weight:600;line-height:1.45}
